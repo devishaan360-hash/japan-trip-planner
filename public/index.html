@@ -68,6 +68,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .meter.over i{background:var(--red)}
 .sights{border-top:1px solid var(--line);padding:6px 16px 12px;background:var(--panel)}
 .sights summary{cursor:pointer;padding:8px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+.sights summary{list-style:none}.sights summary::-webkit-details-marker{display:none}.sights summary::after{content:'Show ▾';margin-left:auto;color:var(--ind);font-size:14px}.sights[open] summary::after{content:'Hide ▴'}
 .sg{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px dashed var(--line);align-items:start}
 .sg input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ind)}
 .sg b{font-weight:600}
@@ -118,8 +119,50 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .ex{font-size:14px;margin:6px 0 0;padding-left:18px}
 .mobilebar{display:none}
 .ml{display:none}
+nav.scroll a.bud{display:none}
 @media(max-width:1020px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.mobilebar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--indbg);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;gap:10px}.mobilebar b{font-size:20px;white-space:nowrap}}
 @media(max-width:600px){#reachT thead{display:none}#reachT tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}#reachT td{border:0;padding:0}#reachT td:first-child{grid-column:1/3}#reachT td:nth-child(2){display:none}.ml{display:block;font-size:12px;font-weight:500}.pick{text-align:left}table{font-size:13px}th,td{padding:6px 4px}.ch{grid-template-columns:minmax(0,1fr)}.plan li{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 6em}}
+@media(max-width:1020px){
+ .side{order:0}
+ .mobilebar{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+ .mobilebar a{color:#fff;text-decoration:none;display:flex;align-items:baseline;gap:8px;flex:1;min-height:44px;align-items:center}
+ .mobilebar button{background:#fff;color:#1f2d6b;border:0;min-height:44px;padding:6px 14px;flex:none}
+ .wrap{padding-bottom:110px}
+ nav.scroll a.bud{display:block}
+}
+@media(max-width:600px){
+ .top{padding:14px 14px 12px}
+ .top>p:first-of-type{display:none}
+ h1{font-size:26px}
+ .top .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+ .top .row>label:nth-child(3),.top .row>label:nth-child(4),#refresh{grid-column:1/3}
+ .top .seg{display:flex;width:100%}.top .seg button{flex:1;padding:8px 4px}
+ .top input,.top select{width:100%!important}
+ #liveMsg{font-size:13px!important;margin-top:8px!important}
+ nav.scroll{padding:0 6px;gap:0}
+ nav.scroll a{flex:1 0 auto;padding:12px 9px;font-size:14px;text-align:center}
+ nav.scroll a.on{border-color:var(--red);color:var(--red)}
+ .wrap{padding:8px 14px 110px;gap:16px}
+ h2{font-size:21px}
+ .sub{font-size:14px}
+ .ch{padding:12px}
+ .ch>div:first-child{grid-column:1/3}
+ .step{grid-column:1/3;justify-content:space-between;background:var(--panel);border-radius:10px;padding:4px}
+ .step button{width:52px;min-height:48px;font-size:24px}
+ .stay{grid-template-columns:1fr 1fr;gap:6px}
+ .stay button{padding:8px;font-size:12px}.stay button b{font-size:14px}
+ .sights{padding:4px 12px 10px}
+ .sg{grid-template-columns:30px minmax(0,1fr);padding:12px 0;cursor:pointer}
+ .sg input{width:26px;height:26px}
+ .sg .m{grid-column:2;text-align:left}
+ .sg .d{grid-column:2}
+ .sg a{display:inline-block;padding:4px 2px}
+ .trip{padding:10px 12px}
+ .tips{grid-template-columns:minmax(0,1fr)}
+ .edit{grid-template-columns:1fr 1fr}
+ .fig{height:170px}
+ .dates{flex-wrap:wrap}
+}
 @media(prefers-reduced-motion:no-preference){.meter i,.bar .tr i{transition:width .35s ease}}
 </style>
 </head>
@@ -137,7 +180,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   </div>
   <p id="liveMsg" role="status" style="font-size:14px;margin-top:10px">Prices are estimates. Tap “Refresh live prices” to load today’s Google Flights fares and hotel and rental rates for your dates.</p>
 </header>
-<nav class="scroll"><a href="#reach">1 Reach Japan</a><a href="#stay">2 Cities & sights</a><a href="#days">3 Day plan</a><a href="#tips">4 Travel tips</a></nav>
+<nav class="scroll"><a href="#reach">1 Reach Japan</a><a href="#stay">2 Cities & sights</a><a href="#days">3 Day plan</a><a href="#tips">4 Tips</a><a href="#budget" class="bud">₹ Budget</a></nav>
 <div class="wrap">
 <main>
   <section id="reach">
@@ -171,14 +214,14 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
     <div class="fig"><svg id="route" aria-label="Route line"></svg></div>
     <div class="dates" id="dates"></div>
   </div>
-  <div class="card">
+  <div class="card" id="budget">
     <div class="board"><div class="small" style="color:#cfd6ff">Total trip cost</div><div class="big" id="tot">₹0</div><div class="pp" id="pp"></div></div>
     <div class="bars" id="bars"></div>
     <div class="alerts" id="alerts"></div>
   </div>
 </aside>
 </div>
-<div class="mobilebar"><span>Total <b id="mtot">₹0</b></span><span id="mpp" class="small" style="color:#cfd6ff"></span></div>
+<div class="mobilebar"><a href="#budget" aria-label="See budget breakdown"><span>Total <b id="mtot">₹0</b></span><span id="mpp" class="small" style="color:#cfd6ff"></span></a><button id="refresh2" aria-label="Refresh live prices">↻ Prices</button></div>
 
 <script>
 {
@@ -352,6 +395,8 @@ function renderReach(){
  $('reachT').insertAdjacentHTML('beforeend',`<caption class="small" style="caption-side:bottom;text-align:left;padding-top:8px">Per person, return. Raipur flights, return: ${Object.entries(GATE).map(([k,g])=>g.name+' '+inr(st.live.dom[k]?.price??2*g.fly)+(st.live.dom[k]?' (live)':'')).join(', ')}. Train in ${['3AC','2AC','1AC'][st.cls]}: ${Object.values(GATE).filter(g=>g.tr).map(g=>g.name+' '+inr(g.tr[st.cls])).join(', ')} one way.</caption>`);
  $('fareEdit').innerHTML=INTL.map(o=>`<label>${esc(o.lbl)}<input type="number" step="500" data-fare="${o.id}" value="${fareOf(o)}"></label>`).join('')+Object.entries(GATE).map(([k,g])=>`<label>Raipur ⇄ ${g.name} flight, one way<input type="number" step="250" data-gate="${k}" value="${g.fly}"></label>`).join('');
 }
+const openC={};const isPhone=()=>matchMedia('(max-width:600px)').matches;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.city)openC[d.dataset.city]=d.open},true);
 function renderCities(c0){
  const tripsOn=c0.tripsOn;
  const sight=(c,i,s,dis)=>`<label class="sg"><input type="checkbox" data-c="${c.id}" data-i="${i}" ${(st.picked[c.id]||[]).includes(i)?'checked':''} ${dis?'disabled':''}><span><b>${esc(s.n)}</b></span><span class="m">${s.h} h • ${s.f?yen(s.f):'free'}</span><span class="d">${esc(s.a)}${s.d?' • '+esc(s.d):''} • <a href="https://www.google.com/maps/search/${encodeURIComponent(s.n+' '+(c.name||''))}" target="_blank" rel="noopener">Map</a></span></label>`;
@@ -363,7 +408,7 @@ function renderCities(c0){
    return `<div class="stay"><button data-stay="${c.id}" data-t="hotel" aria-pressed="${cur==='hotel'}">Hotel ${['3★','4★','5★'][st.tier]}<b>${inr(h.perRoom*st.fx)} a night per room</b>${tag(h.live)}</button><button data-stay="${c.id}" data-t="rental" aria-pressed="${cur==='rental'}">Airbnb-style rental<b>${inr(r.night*st.fx)} a night, whole place</b>${tag(r.live)}</button></div>${x.ex.length?`<ul class="ex">${x.ex.map(e=>`<li><a href="${safeUrl(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a> ${inr(e.night)}/night${e.rating?' • ★ '+esc(e.rating):''}</li>`).join('')}</ul>`:''}`})()}
   <p class="small">${n?`Sights use ${cap.used} h of ${cap.avail} h`:'Add nights to plan this city'}</p>${n?`<div class="meter ${cap.used>cap.avail?'over':''}"><i style="width:${pct}%"></i></div>`:''}</div>
   <div class="step"><button data-n="${c.id}" data-d="-1" aria-label="Fewer nights in ${c.name}">−</button><output>${n} night${n===1?'':'s'}</output><button data-n="${c.id}" data-d="1" aria-label="More nights in ${c.name}">+</button></div></div>
-  <details class="sights" ${n?'open':''}><summary>${c.s.length} sights${trips.length?' & '+trips.length+' day trips':''}</summary>${c.s.map((s,i)=>sight(c,i,s,!n)).join('')}
+  <details class="sights" data-city="${c.id}" ${(openC[c.id]??(n&&!isPhone()))?'open':''}><summary>${c.s.length} sights${trips.length?' & '+trips.length+' day trips':''}<span class="small" style="margin-left:8px;font-weight:500">${(st.picked[c.id]||[]).length} ticked</span></summary>${c.s.map((s,i)=>sight(c,i,s,!n)).join('')}
   ${trips.map(t=>{const b=baseOf(t),on=!!st.trips[t.id];if(b&&b!==c.id)return'';return `<div class="trip ${on&&b?'on':''}"><label class="t"><input type="checkbox" data-trip="${t.id}" ${on?'checked':''} ${n?'':'disabled'}> Day trip: ${t.name} <span class="small" style="font-weight:500">${yen(t.bases[c.id])} train return • about ${t.h} h</span></label><p class="small" style="margin:0 0 4px">${esc(t.b)}</p>${on?t.s.map((s,i)=>sight(t,i,s,!n)).join(''):''}</div>`}).join('')}</details></div>`}).join('');
 }
 function drawRoute(c0){
@@ -441,7 +486,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.n){const id=b.dataset.n;st.nights[id]=Math.max(0,Math.min(10,(st.nights[id]||0)+ +b.dataset.d));render();return}
  if(b.dataset.stay){st.stay[b.dataset.stay]=b.dataset.t;render();return}
- if(b.id==='refresh'){refresh();return}
+ if(b.id==='refresh'||b.id==='refresh2'){refresh();if(b.id==='refresh2')$('liveMsg').scrollIntoView({behavior:'smooth'});return}
  if(b.dataset.o){st.intl=b.dataset.o;st.mode=b.dataset.m;render();return}
  const seg=b.closest('.seg');if(seg&&b.dataset.v){st[seg.id]=+b.dataset.v;render();return}
  if(b.id==='reset'){st=JSON.parse(JSON.stringify(DEF));render();return}
@@ -461,9 +506,9 @@ document.addEventListener('change',e=>{
 });
 if(st.gates)Object.entries(st.gates).forEach(([k,v])=>{if(GATE[k])GATE[k].fly=v});
 async function refresh(){
- const btn=$('refresh'),msg=$('liveMsg');btn.disabled=true;
+ const btn=$('refresh'),btn2=$('refresh2');btn2.disabled=true;constmsg=$('liveMsg');btn.disabled=true;
  let ok=false;try{const r=await fetch('api/status');ok=r.ok&&(await r.json()).live}catch(e){}
- if(!ok){msg.textContent='Live prices only work on the hosted website (with its SerpApi key set). Showing estimates.';btn.disabled=false;return}
+ if(!ok){msg.textContent='Live prices only work on the hosted website (with its SerpApi key set). Showing estimates.';btn.disabled=btn2.disabled=false;return}
  const c0=calc(),land=parseD(st.land),out=ymd(addD(land,-1)),back=ymd(addD(land,c0.nights));
  const jobs=[];
  INTL.forEach(o=>jobs.push(['api/flights?'+new URLSearchParams({from:o.g,to:o.arr,back_from:o.dep,back_to:o.g,out,back}),d=>{st.live.flights[o.id]=d;delete st.fares[o.id]}]));
@@ -476,9 +521,12 @@ async function refresh(){
  await Promise.all([worker(),worker(),worker()]);
  st.live.at=new Date().toISOString();render();
  msg.textContent=`Live prices updated ${when(st.live.at)}: ${done-fail} of ${jobs.length} found${fail?`, ${fail} not available (estimates kept)`:''}. Flights are per person for your dates; stays are for the nights in each city.`;
- btn.disabled=false;
+ btn.disabled=btn2.disabled=false;
 }
 if(st.live.at)$('liveMsg').textContent='Live prices last updated '+when(st.live.at)+'. Refresh to check again.';
+const navA=[...document.querySelectorAll('nav.scroll a')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){navA.forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+e.target.id));const on=navA.find(x=>x.classList.contains('on'));on&&on.scrollIntoView({block:'nearest',inline:'nearest'})}}),{rootMargin:'-45% 0px -50% 0px'});
+['reach','stay','days','tips','budget'].forEach(id=>$(id)&&io.observe($(id)));
 const ro=new ResizeObserver(()=>drawRoute(calc()));ro.observe($('route'));
 render();
 }
