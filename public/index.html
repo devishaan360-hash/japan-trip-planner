@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Japan Trip Planner</title>
+<meta name="claude:search" content="An interactive Japan trip planner for travellers starting from central India. Compare ways to reach Japan (train or flight to Mumbai, Delhi, Kolkata or Bengaluru, then an international flight), set nights per city, tick sights to see, and watch a route line, a day-by-day plan and a full rupee budget update live. Styled like a Japanese rail line map with indigo and vermilion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel tool, confident and precise
+   IDEA a Japanese rail line map and ticket counter: stations, line colours, fare boards
+   PICTURE a live route line of chosen cities, stations sized by nights, airports at both ends
+   COLOUR white ground, ai-iro indigo bands, torii vermilion accent, sumi ink
+   TYPE Zen Kaku Gothic New for headings, Inter for text and figures
+   LAYOUT laptop: controls left, sticky route + fare board right; phone: route, controls, slim total bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1324);--ink:light-dark(#17171c,#eef0f7);--mut:light-dark(#5d6070,#a4a9bf);--line:light-dark(#e3e4ea,#262c45);--panel:light-dark(#f6f6f9,#161b31);--ind:light-dark(#1f2d6b,#7f95ff);--indbg:light-dark(#1f2d6b,#1a2350);--red:light-dark(#d9362b,#ff6a5c);--redbg:light-dark(#fdeceb,#3a1a1c);--ok:light-dark(#137a46,#5fd497);--warn:light-dark(#a35a00,#ffb65c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New",Inter,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4vw,44px);font-weight:900}
+h2{font-size:24px;font-weight:900;margin-bottom:6px}
+h3{font-size:18px;font-weight:700}
+a{color:var(--ind)}
+.top{background:var(--indbg);color:#fff;padding:22px max(4vw,16px) 18px}
+.top p{margin:6px 0 0;color:#cfd6ff;max-width:70ch}
+.top .row{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:14px;align-items:end}
+.top label{font-size:13px;color:#cfd6ff;display:grid;gap:4px}
+.top input,.top select{background:#fff;color:#17171c;border:0}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(4vw,16px);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;padding:13px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav.scroll a:hover{border-color:var(--red)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:20px max(4vw,16px) 90px;max-width:1320px;margin:0 auto}
+.side{position:sticky;top:60px;align-self:start;display:grid;gap:16px}
+section{padding:18px 0 26px;border-bottom:1px solid var(--line)}
+.sub{color:var(--mut);margin:0 0 14px;max-width:72ch}
+input,select,button{font:inherit;font-size:16px}
+input[type=number],input[type=date],select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;padding:8px 14px;font-weight:600}
+button.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;min-height:42px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ind);color:#fff}
+.top .seg{border-color:#46559a}.top .seg button{color:#fff}.top .seg button[aria-pressed=true]{background:#fff;color:#1f2d6b}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px;border-bottom:2px solid var(--ink)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pick{width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick[aria-pressed=true]{background:var(--ind);color:#fff;border-color:var(--ind)}
+.best{color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
+.small{font-size:13px;color:var(--mut)}
+.cities{display:grid;gap:14px}
+.city{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.city.on{border-color:var(--ind);box-shadow:inset 5px 0 0 var(--ind)}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:14px 16px;align-items:center}
+.ch .jp{font-family:"Zen Kaku Gothic New";color:var(--red);font-weight:700;margin-left:6px}
+.ch p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;padding:0;font-size:20px}
+.step output{min-width:5.5em;text-align:center;font-weight:700;white-space:nowrap}
+.meter{height:8px;border-radius:4px;background:var(--panel);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--ind)}
+.meter.over i{background:var(--red)}
+.sights{border-top:1px solid var(--line);padding:6px 16px 12px;background:var(--panel)}
+.sights summary{cursor:pointer;padding:8px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+.sg{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px dashed var(--line);align-items:start}
+.sg input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ind)}
+.sg b{font-weight:600}
+.sg .d{grid-column:2/4;font-size:14px;color:var(--mut)}
+.sg .m{font-size:13px;white-space:nowrap;text-align:right;color:var(--mut)}
+.trip{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px;background:var(--bg)}
+.trip.on{border-color:var(--red);box-shadow:inset 5px 0 0 var(--red)}
+.trip label.t{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}
+.trip label.t input{width:22px;height:22px;accent-color:var(--red)}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.card h3{padding:14px 16px 0}
+.fig{position:relative;height:190px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter;font-size:13px;fill:var(--ink)}
+.dates{display:flex;justify-content:space-between;gap:8px;padding:0 16px 12px;font-size:14px;color:var(--mut)}
+.dates b{color:var(--ink)}
+.board{background:var(--indbg);color:#fff;padding:16px}
+.board .big{font:900 clamp(30px,4vw,40px)/1 "Zen Kaku Gothic New",Inter;white-space:nowrap}
+.board .pp{color:#cfd6ff;font-size:14px;margin-top:4px}
+.bars{padding:12px 16px 14px;display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.6em;gap:8px;align-items:center;font-size:14px}
+.bar .tr{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--ind)}
+.bar:first-child .tr i{background:var(--red)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.alerts{display:grid;gap:8px;padding:0 16px 14px}
+.al{font-size:14px;padding:8px 10px;border-radius:8px;background:var(--redbg)}
+.al.g{background:light-dark(#e7f6ee,#12301f)}
+.plan{list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.plan .dt{font-weight:700;white-space:nowrap}
+.plan .dt small{display:block;font-weight:500;color:var(--mut)}
+.plan .tg{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--ind);border-radius:4px;padding:1px 7px;margin-right:6px;white-space:nowrap}
+.plan .tg.r{background:var(--red)}
+.plan p{margin:2px 0 0;font-size:15px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.tip{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tip h3{font-size:16px;margin-bottom:4px}
+.tip p{margin:0;font-size:15px;color:var(--mut)}
+.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin-top:10px}
+.edit label{display:grid;gap:4px;font-size:14px}
+.stay{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px;margin-top:10px}
+.stay button{text-align:left;display:grid;gap:2px;font-weight:500;font-size:14px;padding:8px 12px}
+.stay button b{font-size:16px}
+.stay button[aria-pressed=true]{border-color:var(--ind);box-shadow:inset 0 0 0 2px var(--ind)}
+.lv{font-style:normal;font-size:12px;font-weight:700;color:var(--ok)}
+.es{font-style:normal;font-size:12px;color:var(--mut)}
+.ex{font-size:14px;margin:6px 0 0;padding-left:18px}
+.mobilebar{display:none}
+.ml{display:none}
+@media(max-width:1020px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.mobilebar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--indbg);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;gap:10px}.mobilebar b{font-size:20px;white-space:nowrap}}
+@media(max-width:600px){#reachT thead{display:none}#reachT tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}#reachT td{border:0;padding:0}#reachT td:first-child{grid-column:1/3}#reachT td:nth-child(2){display:none}.ml{display:block;font-size:12px;font-weight:500}.pick{text-align:left}table{font-size:13px}th,td{padding:6px 4px}.ch{grid-template-columns:minmax(0,1fr)}.plan li{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 6em}}
+@media(prefers-reduced-motion:no-preference){.meter i,.bar .tr i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Japan trip planner</h1>
+  <p>Choose how you get to Japan, how many nights you spend in each city and which sights you want to see. The route, day plan and budget update as you go. Estimates are filled in until you refresh live prices.</p>
+  <div class="row">
+    <label>Landing in Japan<input type="date" id="land" value="2027-02-26"></label>
+    <label>Travellers<select id="pax"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label>Hotel level<span class="seg" id="tier"><button data-v="0" aria-pressed="true">Value 3★</button><button data-v="1">Comfort 4★</button><button data-v="2">Luxury 5★</button></span></label>
+    <label>Food<span class="seg" id="food"><button data-v="4000">Budget</button><button data-v="5500" aria-pressed="true">Standard</button><button data-v="9000">Comfort</button></span></label>
+    <label>¥1 = ₹<input type="number" id="fx" step="0.01" value="0.60" style="width:6em"></label>
+    <button class="pri" id="refresh" style="background:#fff;color:#1f2d6b;border-color:#fff">↻ Refresh live prices</button>
+  </div>
+  <p id="liveMsg" role="status" style="font-size:14px;margin-top:10px">Prices are estimates. Tap “Refresh live prices” to load today’s Google Flights fares and hotel and rental rates for your dates.</p>
+</header>
+<nav class="scroll"><a href="#reach">1 Reach Japan</a><a href="#stay">2 Cities & sights</a><a href="#days">3 Day plan</a><a href="#tips">4 Travel tips</a></nav>
+<div class="wrap">
+<main>
+  <section id="reach">
+    <h2>How you reach Japan</h2>
+    <p class="sub">Every way from Balod goes through a big gateway city. Each row prices both options for reaching it: fly from Raipur, or take the train from Durg. Click a price to choose it. Train prices include the cab to Durg, a hotel night in the gateway city before the flight, and the station-to-airport cab.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px"><span class="small">Train class</span><span class="seg" id="cls"><button data-v="0" aria-pressed="true">3AC</button><button data-v="1">2AC</button><button data-v="2">1AC</button></span>
+      <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="buf" checked style="width:20px;height:20px"> Hotel night in the gateway city before the flight (train only)</label></div>
+    <div class="scrollx"><table id="reachT"></table></div>
+    <details style="margin-top:12px"><summary style="font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center">Enter the real fares you found (per person, return)</summary><div class="edit" id="fareEdit"></div></details>
+  </section>
+  <section id="stay">
+    <h2>Cities, nights & sights</h2>
+    <p class="sub">Use + and − to set the nights in each city. The bar shows how much of your time the ticked sights use: about 9 hours a day, 6 on the day you arrive in or move to a city. Day trips use a whole day from the city you stay in.</p>
+    <div class="cities" id="cities"></div>
+  </section>
+  <section id="days">
+    <h2>Day-by-day plan</h2>
+    <p class="sub">Built automatically from your cities, nights and ticked sights. Sights are packed into each day in the order listed.</p>
+    <ol class="plan" id="plan"></ol>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="pri" id="copy">Copy plan & budget</button><button id="reset">Reset to the suggested plan</button><span class="small" id="copied" role="status"></span></div>
+  </section>
+  <section id="tips" style="border:0">
+    <h2>Tips for this trip</h2>
+    <p class="sub">The first tips change with your choices. The rest apply to any trip to Japan.</p>
+    <div class="tips" id="tipList"></div>
+  </section>
+</main>
+<aside class="side">
+  <div class="card">
+    <h3>Your route</h3>
+    <div class="fig"><svg id="route" aria-label="Route line"></svg></div>
+    <div class="dates" id="dates"></div>
+  </div>
+  <div class="card">
+    <div class="board"><div class="small" style="color:#cfd6ff">Total trip cost</div><div class="big" id="tot">₹0</div><div class="pp" id="pp"></div></div>
+    <div class="bars" id="bars"></div>
+    <div class="alerts" id="alerts"></div>
+  </div>
+</aside>
+</div>
+<div class="mobilebar"><span>Total <b id="mtot">₹0</b></span><span id="mpp" class="small" style="color:#cfd6ff"></span></div>
+
+<script>
+{
+const GATE={
+ BOM:{name:'Mumbai',fly:5500,flyT:'1 h 45 m',tr:[1900,2800,4600],trT:'about 17 h by train, e.g. Gitanjali Express via Nagpur',cab:700},
+ DEL:{name:'Delhi',fly:6000,flyT:'2 h',tr:[2200,3200,5400],trT:'about 20 h by train',cab:600},
+ CCU:{name:'Kolkata',fly:5000,flyT:'1 h 20 m',tr:[1350,1900,3200],trT:'about 12 h by train to Howrah',cab:500},
+ BLR:{name:'Bengaluru',fly:6500,flyT:'2 h 15 m',tr:null,cab:900}};
+const INTL=[
+ {id:'ai-kix',g:'DEL',lbl:'Delhi → Osaka in, Tokyo out (Air India nonstop)',fare:60000,arr:'KIX',dep:'HND',t:'8 h 30 m nonstop',note:'Out Tue/Thu/Sat/Sun, back daily'},
+ {id:'ai-hnd',g:'DEL',lbl:'Delhi ⇄ Tokyo Haneda (Air India nonstop)',fare:55000,arr:'HND',dep:'HND',t:'8 h nonstop',note:'Daily'},
+ {id:'cx',g:'DEL',lbl:'Delhi ⇄ Tokyo via Hong Kong (Cathay Pacific)',fare:56000,arr:'HND',dep:'HND',t:'about 13 h',note:'1 stop'},
+ {id:'ai-bom',g:'BOM',lbl:'Mumbai ⇄ Tokyo Haneda (Air India nonstop)',fare:58000,arr:'HND',dep:'HND',t:'9 h 30 m nonstop',note:'4 flights a week'},
+ {id:'vj',g:'BOM',lbl:'Mumbai → Osaka in, Tokyo out, via Vietnam (VietJet, bags added)',fare:50000,arr:'KIX',dep:'NRT',t:'15 to 20 h',note:'Budget airline, long layover'},
+ {id:'sq',g:'BOM',lbl:'Mumbai ⇄ Osaka via Singapore (Singapore Airlines)',fare:68000,arr:'KIX',dep:'KIX',t:'about 13 h',note:'1 stop'},
+ {id:'tg',g:'CCU',lbl:'Kolkata ⇄ Tokyo Narita via Bangkok (Thai Airways)',fare:58000,arr:'NRT',dep:'NRT',t:'about 12 h',note:'1 stop'},
+ {id:'jl',g:'BLR',lbl:'Bengaluru ⇄ Tokyo Narita (JAL nonstop)',fare:65000,arr:'NRT',dep:'NRT',t:'9 h 30 m nonstop',note:'Daily'}];
+const APT={KIX:{city:'osaka',name:'Osaka Kansai',fare:1800},HND:{city:'tokyo',name:'Tokyo Haneda',fare:700},NRT:{city:'tokyo',name:'Tokyo Narita',fare:1500}};
+const S=(n,h,f,a,d)=>({n,h,f,a,d});
+const CITIES=[
+ {id:'osaka',name:'Osaka',jp:'大阪',o:1,hot:[14000,32000,95000],b:'Street-food city and the easiest base for Kyoto, Nara and Hiroshima. Stay near Namba or Umeda.',s:[
+  S('Osaka Castle & park',2,1200,'Chuo','The tower museum costs ¥1,200; the park and walls are free. Plum grove blooms Feb to Mar.'),
+  S('Dotonbori & Namba at night',2,0,'Namba','Neon canal, street food and the Glico sign. Indian restaurants nearby.'),
+  S('Umeda Sky Building',1.5,2000,'Umeda','Open-air rooftop deck, best at sunset.'),
+  S('Kuromon Market',1,0,'Nippombashi','Covered food market; go before noon.'),
+  S('Shinsekai & Tsutenkaku Tower',1.5,1200,'Shinsekai','Retro district; the tower has a city view.'),
+  S('Osaka Aquarium Kaiyukan',2.5,2700,'Bay area','One of the world’s largest aquariums, with whale sharks.'),
+  S('Universal Studios Japan',9,9800,'Bay area','A full day. Prices change by date (about ¥8,600 to 10,900).')]},
+ {id:'kyoto',name:'Kyoto',jp:'京都',o:2,hot:[16000,36000,120000],b:'1,600 temples, old wooden streets and gardens. Stay near Kyoto Station or Shijo.',s:[
+  S('Fushimi Inari Shrine',2.5,0,'South Kyoto','Thousands of red torii gates. Open 24 hours; go early.'),
+  S('Kiyomizu-dera & Ninenzaka',2.5,500,'Higashiyama','Wooden stage over the city, with old slopes below.'),
+  S('Arashiyama Bamboo Grove & Tenryu-ji',3,500,'Arashiyama','Be there by 8 am. Tenryu-ji garden ¥500.'),
+  S('Kinkaku-ji (Golden Pavilion)',1.5,500,'North Kyoto','Gold-leaf temple over a mirror pond.'),
+  S('Gion & Hanamikoji at dusk',1.5,0,'Gion','Geisha district; no photos on private lanes.'),
+  S('Nishiki Market',1,0,'Downtown','Narrow food market, good for snacks.'),
+  S('Nijo Castle',1.5,1300,'Central','Shogun palace with “nightingale” floors.'),
+  S('Kitano Tenmangu plum garden',1,1000,'North Kyoto','About 1,500 plum trees, peak late Feb to mid-Mar.')]},
+ {id:'nagoya',name:'Nagoya',jp:'名古屋',o:3,hot:[13000,28000,45000],b:'Rail hub between Kyoto and Tokyo; gateway to Takayama.',s:[
+  S('Nabana no Sato illumination',3.5,2800,'Kuwana (by bus)','Huge winter light show and tunnel, open until 31 May. About ¥2,500 to 3,000, including a ¥1,000 voucher.'),
+  S('Nagoya Castle',2,500,'Central','Golden dolphins and a rebuilt palace.'),
+  S('Toyota Commemorative Museum',2,500,'Sakae area','Looms to robots; good for business minds.'),
+  S('Atsuta Shrine',1,0,'South','One of Japan’s most important shrines.'),
+  S('SCMAGLEV & Railway Park',2,1000,'Kinjo-futo','Shinkansen and maglev trains up close.')]},
+ {id:'takayama',name:'Takayama',jp:'高山',o:4,hot:[40000,70000,120000],b:'Edo-era town in the Japanese Alps. Price is a ryokan with dinner and breakfast; ask for vegetarian.',s:[
+  S('Sanmachi Suji old streets',2,0,'Old town','Dark wooden merchant houses and sake breweries.'),
+  S('Morning markets',1,0,'Riverside','Local farmers, pickles and crafts, 7 am to noon.'),
+  S('Takayama Jinya',1,440,'Old town','The only surviving Edo government office.'),
+  S('Hida Folk Village',1.5,700,'West hill','Open-air museum of thatched farmhouses.')]},
+ {id:'kanazawa',name:'Kanazawa',jp:'金沢',o:5,hot:[13000,28000,50000],b:'Samurai and geisha city on the Sea of Japan, 2.5 h from Tokyo by Shinkansen.',s:[
+  S('Shirakawa-go village (on the way)',3.5,400,'Bus stop between Takayama and Kanazawa','UNESCO thatched village in deep snow, including Wada House. Seen on your moving day; store bags in lockers.'),
+  S('Kenroku-en Garden',1.5,320,'Centre','One of Japan’s three great gardens; ropes hold the pines against snow.'),
+  S('Higashi Chaya district',1.5,0,'East','Geisha teahouses and gold-leaf shops.'),
+  S('Omicho Market',1,0,'Centre','Seafood market with fruit and snacks for vegetarians.'),
+  S('21st Century Museum',1.5,1200,'Centre','Contemporary art; the “swimming pool” room.'),
+  S('Nagamachi samurai district',1,550,'West','Earthen walls and the Nomura house.')]},
+ {id:'hakone',name:'Hakone',jp:'箱根',o:6,hot:[35000,65000,130000],b:'Hot-spring hills with Mt. Fuji views. Price is a ryokan with an onsen and dinner.',s:[
+  S('Hakone Ropeway & Owakudani',2,1700,'Owakudani','Volcanic valley; black eggs. Part of the line is closed 12 Jan to 26 Feb 2027 for maintenance.'),
+  S('Lake Ashi cruise',1,1700,'Togendai','Mock pirate ship with Fuji views; last winter sailings mid-afternoon.'),
+  S('Hakone Shrine lakeside torii',1,0,'Moto-Hakone','Red torii standing in the lake.'),
+  S('Hakone Open-Air Museum',2,2000,'Chokoku-no-mori','Sculptures in the hills, including a Picasso hall.'),
+  S('Day onsen (hot spring)',1.5,1800,'Yumoto','Public bath; check the tattoo rules.')]},
+ {id:'fuji',name:'Lake Kawaguchi',jp:'河口湖',o:7,hot:[18000,40000,90000],b:'Closest town to Mt. Fuji’s classic views. 2 h by bus from Shinjuku.',s:[
+  S('Chureito Pagoda',2,0,'Fujiyoshida','The postcard view: pagoda and Fuji. 400 steps.'),
+  S('Kachi Kachi Ropeway',1,1000,'Lakeside','Short cable car to a Fuji panorama.'),
+  S('Oishi Park',1,0,'North shore','Lakeside view of Fuji with flowers.'),
+  S('Oshino Hakkai springs',1.5,0,'Oshino','Clear spring ponds fed by Fuji snowmelt.')]},
+ {id:'tokyo',name:'Tokyo',jp:'東京',o:8,hot:[20000,45000,160000],b:'Huge, safe and easy by train. Stay near Shinjuku, Ueno or Ginza.',s:[
+  S('Senso-ji & Nakamise Street',2,0,'Asakusa','Tokyo’s oldest temple; best early or after dark.'),
+  S('Tokyo Skytree Tembo Deck',1.5,3000,'Oshiage','350 m deck; weekend prices are higher.'),
+  S('teamLab Planets',2,4200,'Toyosu','Walk barefoot through digital art. Timed online tickets only.'),
+  S('Shibuya Crossing & Shibuya Sky',2,3000,'Shibuya','The crossing, plus a rooftop deck at sunset.'),
+  S('Meiji Jingu & Harajuku',2,0,'Harajuku','Forest shrine next to the Takeshita Street crowds.'),
+  S('Odaiba & Statue of Liberty',2,0,'Odaiba','Bay views, Rainbow Bridge and the Gundam statue.'),
+  S('Ueno Park & museums',2,1000,'Ueno','Tokyo National Museum ¥1,000; plum blossoms at Yushima Tenjin.'),
+  S('Akihabara',2,0,'Akihabara','Electronics, anime and arcades.'),
+  S('Tsukiji Outer Market',1.5,0,'Tsukiji','Breakfast stalls; closes early afternoon.'),
+  S('Tokyo Disneyland or DisneySea',10,9400,'Maihama','A full day; about ¥7,900 to 10,900 by date.')]}];
+const RENT={osaka:12000,kyoto:15000,nagoya:10000,takayama:14000,kanazawa:11000,hakone:20000,fuji:16000,tokyo:17000};
+const TRIPS=[
+ {id:'hiroshima',name:'Hiroshima & Miyajima',jp:'広島',bases:{osaka:22000,kyoto:24000},h:11,kansai:1,b:'1 h 25 m by Shinkansen from Osaka. The Peace Memorial Park, then the ferry to the floating torii.',s:[S('Peace Memorial Museum & A-Bomb Dome',2.5,200,'Hiroshima',''),S('Itsukushima Shrine (Miyajima)',2,400,'Miyajima','Includes the ¥100 island visitor tax.'),S('Mt. Misen ropeway',2,2000,'Miyajima','Views over the Inland Sea.')]},
+ {id:'nara',name:'Nara',jp:'奈良',bases:{kyoto:1500,osaka:1700},h:8,kansai:1,b:'45 min by JR. Great Buddha, 1,200 bowing deer. Omizutori fire festival 1 to 14 March, around 7 pm.',s:[S('Todai-ji Great Buddha',1.5,800,'Nara Park',''),S('Nara Park deer',1,200,'Nara Park','Deer crackers ¥200.'),S('Kasuga Taisha',1,700,'Nara Park','3,000 lanterns.'),S('Omizutori torches (1 to 14 Mar)',1.5,0,'Nigatsu-do','Evening; arrive by 6:30 pm.')]},
+ {id:'himeji',name:'Himeji Castle',jp:'姫路',bases:{osaka:3100,kyoto:4400},h:5,kansai:1,b:'Japan’s finest original castle, 1 h from Osaka. Easy to combine with Hiroshima.',s:[S('Himeji Castle',2.5,2500,'Himeji','Visitor price for non-residents.'),S('Koko-en garden',1,310,'Himeji','')]},
+ {id:'kamakura',name:'Kamakura & Enoshima',jp:'鎌倉',bases:{tokyo:2000},h:8,b:'1 h from Tokyo. The Great Buddha, seaside temples and Fuji across the bay.',s:[S('Great Buddha (Kotoku-in)',1,300,'Hase',''),S('Hase-dera',1,400,'Hase','Sea views.'),S('Enoshima island',2.5,0,'Enoshima','')]},
+ {id:'nikko',name:'Nikko',jp:'日光',bases:{tokyo:5600},h:10,b:'2 h by Tobu limited express. Ornate shrines in snowy cedar forest.',s:[S('Toshogu Shrine',2,1600,'Nikko',''),S('Kegon Falls',1.5,570,'Chuzenji','Elevator to the base.')]},
+ {id:'fujiday',name:'Mt. Fuji day trip',jp:'富士山',bases:{tokyo:4900},h:10,b:'Highway bus to Lake Kawaguchi. Use this if you don’t stay there.',s:[S('Chureito Pagoda & lakeside',5,1000,'Kawaguchiko','')]},
+ {id:'hakoneday',name:'Hakone day trip',jp:'箱根',bases:{tokyo:6100},h:10,b:'Romancecar train plus the Hakone loop. Use this if you don’t stay there.',s:[S('Ropeway, Owakudani & Lake Ashi cruise',6,3400,'Hakone','')]}];
+const LEG={'osaka-kyoto':600,'kyoto-nagoya':5900,'nagoya-osaka':6700,'nagoya-takayama':6200,'kyoto-takayama':9000,'osaka-takayama':9600,'kanazawa-takayama':5800,'kanazawa-tokyo':15150,'kanazawa-kyoto':9000,'kanazawa-osaka':9800,'kanazawa-nagoya':7500,'hakone-nagoya':10000,'hakone-kyoto':13000,'hakone-osaka':13500,'hakone-tokyo':2500,'fuji-hakone':2500,'fuji-tokyo':2450,'nagoya-tokyo':11300,'kyoto-tokyo':14200,'osaka-tokyo':14700,'takayama-tokyo':17000,'fuji-nagoya':8000,'fuji-kanazawa':16000,'hakone-kanazawa':17000,'fuji-kyoto':14000,'fuji-osaka':14500,'hakone-takayama':16000,'fuji-takayama':16000};
+const leg=(a,b)=>a===b?0:(LEG[[a,b].sort().join('-')]||12000);
+const yen=v=>'¥'+Math.round(v).toLocaleString('en-IN');
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const lakh=v=>v>=100000?'₹'+(v/100000).toFixed(2)+' lakh':inr(v);
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={land:'2027-02-26',pax:2,tier:0,food:5500,fx:0.6,cls:0,buf:true,intl:'ai-kix',mode:'fly',fares:{},
+ nights:{osaka:2,kyoto:3,takayama:1,kanazawa:1,tokyo:4},
+ trips:{hiroshima:1,nara:1,fujiday:1},
+ picked:{osaka:[0,1,2],kyoto:[0,1,2,3,4],takayama:[0,1,2],kanazawa:[0,1,2],tokyo:[0,1,2,3,5,6],hiroshima:[0,1],nara:[0,1,2,3],fujiday:[0]}};
+let st;
+try{st=JSON.parse(localStorage.getItem('jp-planner-v2'))||null}catch(e){st=null}
+if(!st)st=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem('jp-planner-v2',JSON.stringify(st))}catch(e){}};
+st.live=st.live||{flights:{},dom:{},stays:{}};st.stay=st.stay||{};st.fares=st.fares||{};
+const fareOf=o=>st.fares[o.id]??st.live.flights[o.id]?.price??o.fare;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const when=iso=>{try{return new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'#';
+function stayInfo(c,type){
+ const rooms=Math.ceil(st.pax/2),fx=st.fx;
+ if(type==='rental'){const L=st.live.stays[c.id+':rental'];const live=L?.median?L.median/fx:null;return{night:live??RENT[c.id]*(st.pax>2?1.4:1),live:live?L:null,ex:L?.examples||[]}}
+ const L=st.live.stays[c.id+':hotel'];const t=L?.tiers?.[st.tier];const m=t?.median||null;
+ return{night:(m?m/fx:c.hot[st.tier])*rooms,perRoom:m?m/fx:c.hot[st.tier],live:m?L:null,ex:t?.examples||[]};
+}
+const nightCost=c=>stayInfo(c,st.stay[c.id]==='rental'?'rental':'hotel').night;
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const fmt=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const ALL=[...CITIES,...TRIPS];
+const byId=id=>ALL.find(c=>c.id===id);
+
+function domestic(o,mode){
+ const g=GATE[o.g],p=st.pax,cars=Math.ceil(p/4),rooms=Math.ceil(p/2);
+ if(mode==='fly')return{pp:(st.live.dom[o.g]?.price??2*g.fly)+4000*cars/p,label:'Fly Raipur ⇄ '+g.name,time:g.flyT,extraDays:0};
+ if(!g.tr)return null;
+ return{pp:2*g.tr[st.cls]+2400*cars/p+2*g.cab*cars/p+(st.buf?4000*rooms/p:0),label:'Train Durg ⇄ '+g.name,time:g.trT,extraDays:st.buf?2:1};
+}
+function route(){
+ const o=INTL.find(x=>x.id===st.intl)||INTL[0];
+ let cs=CITIES.filter(c=>(st.nights[c.id]||0)>0).sort((a,b)=>a.o-b.o);
+ const a=APT[o.arr].city;
+ if(a==='tokyo')cs.reverse();
+ return{o,cs};
+}
+function baseOf(t){return Object.keys(t.bases).find(b=>(st.nights[b]||0)>0)}
+function calc(){
+ const{o,cs}=route(),p=st.pax,fx=st.fx,rooms=Math.ceil(p/2);
+ const dom=domestic(o,st.mode)||domestic(o,'fly');
+ let nights=cs.reduce((s,c)=>s+st.nights[c.id],0);
+ let hotel=cs.reduce((s,c)=>s+st.nights[c.id]*nightCost(c),0);
+ let legs=[],tr=APT[o.arr].fare,prev=APT[o.arr].city;
+ cs.forEach(c=>{const f=leg(prev,c.id);if(f)legs.push([prev,c.id,f]);tr+=f;prev=c.id});
+ const endC=APT[o.dep].city;const back=leg(prev,endC);if(back){legs.push([prev,endC,back]);tr+=back}
+ tr+=APT[o.dep].fare;
+ let kansaiCovered=(o.arr==='KIX'?1800:0)+(o.dep==='KIX'?1800:0)+legs.filter(l=>['osaka','kyoto'].includes(l[0])&&['osaka','kyoto'].includes(l[1])).reduce((s,l)=>s+l[2],0);
+ let tripF=0,tripsOn=[];
+ TRIPS.forEach(t=>{if(!st.trips[t.id])return;const b=baseOf(t);if(!b)return;tripsOn.push([t,b]);tripF+=t.bases[b];if(t.kansai)kansaiCovered+=t.bases[b]});
+ tr+=tripF;let pass=null;
+ if(kansaiCovered>17000){pass={save:kansaiCovered-17000};tr=tr-kansaiCovered+17000}
+ tr+=800*(nights+1);
+ let sightsY=0;ALL.forEach(c=>{const on=c.bases?tripsOn.some(x=>x[0]===c):(st.nights[c.id]||0)>0;if(on)(st.picked[c.id]||[]).forEach(i=>{sightsY+=c.s[i]?.f||0})});
+ const days=nights+1,food=st.food*days,misc=600*days;
+ const jpPP=(hotel/p)+tr+sightsY+food+misc;
+ const intl=fareOf(o);
+ const rows=[['Flights to Japan',intl*p],['Reaching '+GATE[o.g].name,dom.pp*p],['Hotels & rentals',hotel*fx],['Trains in Japan',tr*p*fx],['Sights',sightsY*p*fx],['Food',food*p*fx],['Visa & insurance',6000*p],['SIM & misc',misc*p*fx]];
+ const total=rows.reduce((s,r)=>s+r[1],0);
+ return{o,cs,dom,nights,legs,tripsOn,pass,rows,total,hotel,tr,jpPP,kansaiCovered};
+}
+function capacity(c,tripsOn){
+ const n=st.nights[c.id]||0;const avail=n>0?Math.max(0,n*9-3):0;
+ let used=(st.picked[c.id]||[]).reduce((s,i)=>s+(c.s[i]?.h||0),0);
+ tripsOn.filter(x=>x[1]===c.id).forEach(([t])=>used+=t.h>8?9:8);
+ return{avail,used};
+}
+function renderReach(){
+ const rows=INTL.map(o=>{const f=fareOf(o),a=domestic(o,'fly'),b=domestic(o,'train');return{o,f,a,b,min:Math.min(f+a.pp,b?f+b.pp:1e9)}});
+ const best=Math.min(...rows.map(r=>r.min));
+ $('reachT').innerHTML='<thead><tr><th>Route to Japan</th><th class="num">Flight</th><th class="num">+ fly from Raipur</th><th class="num">+ train from Durg</th></tr></thead><tbody>'+rows.sort((x,y)=>x.min-y.min).map(r=>{
+  const sel=m=>st.intl===r.o.id&&st.mode===m;
+  return `<tr><td><b>${esc(r.o.lbl)}</b>${r.min===best?' <span class="best">Cheapest</span>':''}<div class="small">${esc(r.o.t)} • ${esc(r.o.note)} • lands ${APT[r.o.arr].name}, leaves from ${APT[r.o.dep].name}</div>${(L=>L?`<div class="small"><i class="lv">Live</i> cheapest today: ${esc(L.airline)}, ${L.stops?L.stops+' stop'+(L.stops>1?'s':''):'nonstop'}${L.minutes?', '+Math.floor(L.minutes/60)+' h':''} • ${when(L.at)} • <a href="${safeUrl(L.link)}" target="_blank" rel="noopener">Google Flights</a></div>`:(st.fares[r.o.id]?'<div class="small">Your fare</div>':'<div class="small"><i class="es">Estimate</i></div>'))(st.fares[r.o.id]?null:st.live.flights[r.o.id])}</td><td class="num">${inr(r.f)}</td>
+  <td><button class="pick" data-o="${r.o.id}" data-m="fly" aria-pressed="${sel('fly')}"><span class="ml">Fly from Raipur </span>${inr(r.f+r.a.pp)}</button></td>
+  <td>${r.b?`<button class="pick" data-o="${r.o.id}" data-m="train" aria-pressed="${sel('train')}"><span class="ml">Train from Durg </span>${inr(r.f+r.b.pp)}</button>`:'<span class="small">No direct train</span>'}</td></tr>`}).join('')+'</tbody>';
+ $('reachT').insertAdjacentHTML('beforeend',`<caption class="small" style="caption-side:bottom;text-align:left;padding-top:8px">Per person, return. Raipur flights, return: ${Object.entries(GATE).map(([k,g])=>g.name+' '+inr(st.live.dom[k]?.price??2*g.fly)+(st.live.dom[k]?' (live)':'')).join(', ')}. Train in ${['3AC','2AC','1AC'][st.cls]}: ${Object.values(GATE).filter(g=>g.tr).map(g=>g.name+' '+inr(g.tr[st.cls])).join(', ')} one way.</caption>`);
+ $('fareEdit').innerHTML=INTL.map(o=>`<label>${esc(o.lbl)}<input type="number" step="500" data-fare="${o.id}" value="${fareOf(o)}"></label>`).join('')+Object.entries(GATE).map(([k,g])=>`<label>Raipur ⇄ ${g.name} flight, one way<input type="number" step="250" data-gate="${k}" value="${g.fly}"></label>`).join('');
+}
+function renderCities(c0){
+ const tripsOn=c0.tripsOn;
+ const sight=(c,i,s,dis)=>`<label class="sg"><input type="checkbox" data-c="${c.id}" data-i="${i}" ${(st.picked[c.id]||[]).includes(i)?'checked':''} ${dis?'disabled':''}><span><b>${esc(s.n)}</b></span><span class="m">${s.h} h • ${s.f?yen(s.f):'free'}</span><span class="d">${esc(s.a)}${s.d?' • '+esc(s.d):''} • <a href="https://www.google.com/maps/search/${encodeURIComponent(s.n+' '+(c.name||''))}" target="_blank" rel="noopener">Map</a></span></label>`;
+ $('cities').innerHTML=CITIES.map(c=>{const n=st.nights[c.id]||0,cap=capacity(c,tripsOn),pct=cap.avail?Math.min(100,cap.used/cap.avail*100):0;
+  const trips=TRIPS.filter(t=>t.bases[c.id]);
+  return `<div class="city ${n?'on':''}"><div class="ch"><div><h3>${c.name}<span class="jp">${c.jp}</span></h3><p>${esc(c.b)}</p>
+  ${(()=>{const h=stayInfo(c,'hotel'),r=stayInfo(c,'rental'),cur=st.stay[c.id]==='rental'?'rental':'hotel',x=cur==='rental'?r:h;
+   const tag=L=>L?`<i class="lv">Live ${when(L.at)}</i>`:'<i class="es">Estimate</i>';
+   return `<div class="stay"><button data-stay="${c.id}" data-t="hotel" aria-pressed="${cur==='hotel'}">Hotel ${['3★','4★','5★'][st.tier]}<b>${inr(h.perRoom*st.fx)} a night per room</b>${tag(h.live)}</button><button data-stay="${c.id}" data-t="rental" aria-pressed="${cur==='rental'}">Airbnb-style rental<b>${inr(r.night*st.fx)} a night, whole place</b>${tag(r.live)}</button></div>${x.ex.length?`<ul class="ex">${x.ex.map(e=>`<li><a href="${safeUrl(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a> ${inr(e.night)}/night${e.rating?' • ★ '+esc(e.rating):''}</li>`).join('')}</ul>`:''}`})()}
+  <p class="small">${n?`Sights use ${cap.used} h of ${cap.avail} h`:'Add nights to plan this city'}</p>${n?`<div class="meter ${cap.used>cap.avail?'over':''}"><i style="width:${pct}%"></i></div>`:''}</div>
+  <div class="step"><button data-n="${c.id}" data-d="-1" aria-label="Fewer nights in ${c.name}">−</button><output>${n} night${n===1?'':'s'}</output><button data-n="${c.id}" data-d="1" aria-label="More nights in ${c.name}">+</button></div></div>
+  <details class="sights" ${n?'open':''}><summary>${c.s.length} sights${trips.length?' & '+trips.length+' day trips':''}</summary>${c.s.map((s,i)=>sight(c,i,s,!n)).join('')}
+  ${trips.map(t=>{const b=baseOf(t),on=!!st.trips[t.id];if(b&&b!==c.id)return'';return `<div class="trip ${on&&b?'on':''}"><label class="t"><input type="checkbox" data-trip="${t.id}" ${on?'checked':''} ${n?'':'disabled'}> Day trip: ${t.name} <span class="small" style="font-weight:500">${yen(t.bases[c.id])} train return • about ${t.h} h</span></label><p class="small" style="margin:0 0 4px">${esc(t.b)}</p>${on?t.s.map((s,i)=>sight(t,i,s,!n)).join(''):''}</div>`}).join('')}</details></div>`}).join('');
+}
+function drawRoute(c0){
+ const s=$('route'),W=s.clientWidth||380,H=s.clientHeight||190,{o,cs}=c0;
+ const st0={n:APT[o.arr].name.replace('Tokyo ','').replace('Osaka ',''),air:1},en={n:APT[o.dep].name.replace('Tokyo ','').replace('Osaka ',''),air:1};
+ const pts=[st0,...cs.map(c=>({n:c.name,k:st.nights[c.id],jp:c.jp})),en];
+ const m=34,step=(W-2*m)/Math.max(1,pts.length-1),y=H/2+6;
+ let g=`<line x1="${m}" y1="${y}" x2="${W-m}" y2="${y}" stroke="var(--ind)" stroke-width="10" stroke-linecap="round"/>`;
+ pts.forEach((p,i)=>{const x=m+i*step,up=i%2===0;
+  if(p.air)g+=`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="5" fill="var(--red)"/><path d="M${x-6} ${y+1}l12-5-3 5 3 5z" fill="#fff"/>`;
+  else g+=`<circle cx="${x}" cy="${y}" r="${9+Math.min(p.k,5)*2.4}" fill="var(--bg)" stroke="var(--ind)" stroke-width="5"/><text x="${x}" y="${y+4.5}" text-anchor="middle" style="font-weight:700;stroke-width:0">${p.k}</text>`;
+  const ty=up?y-30-(p.air?0:Math.min(p.k,5)*2):y+42+(p.air?0:Math.min(p.k,5)*2);
+  const lbl=W<420&&p.n.length>9?p.n.split(' ')[0].slice(0,9):p.n;
+  g+=`<text x="${x}" y="${ty}" text-anchor="middle" style="font-weight:600">${esc(lbl)}</text>`});
+ if(!cs.length)g+=`<text x="${W/2}" y="${y-30}" text-anchor="middle">Add nights to a city</text>`;
+ s.innerHTML=g;
+}
+function buildPlan(c0){
+ const{o,cs,tripsOn}=c0;let d=parseD(st.land),out=[];
+ const tripsFor=id=>tripsOn.filter(x=>x[1]===id).map(x=>x[0]);
+ cs.forEach((c,ci)=>{const n=st.nights[c.id];const q=(st.picked[c.id]||[]).map(i=>c.s[i]).filter(Boolean);const tq=tripsFor(c.id);
+  for(let k=0;k<n;k++){let tag,txt=[],cap=9,trip=null;
+   if(k===0){tag=ci===0?'Arrive':'Move';cap=6;txt.push(ci===0?`Land at ${APT[o.arr].name}, train to ${c.name}`:`Travel to ${c.name}`)}
+   else if(tq.length&&n-k>0&&k<=tq.length){trip=tq[k-1];tag='Day trip';cap=0;txt.push(`${trip.name}: `+(st.picked[trip.id]||[]).map(i=>trip.s[i]?.n).filter(Boolean).join(', '))}
+   while(q.length&&cap-q[0].h>=-0.5){const s=q.shift();cap-=s.h;txt.push(s.n)}
+   if(k===n-1&&q.length){txt.push('Not enough time for: '+q.map(s=>s.n).join(', ')+'. Add a night?');q.length=0}
+   out.push({d,city:c.name,tag,txt,trip:!!trip});d=addD(d,1)}
+  const left=tq.slice(Math.max(0,n-1));if(left.length)out[out.length-1].txt.push('No room for day trip: '+left.map(t=>t.name).join(', '));
+ });
+ out.push({d,city:'Fly home',tag:'Depart',txt:[`Flight from ${APT[o.dep].name}`]});
+ return out;
+}
+function tips(c0){
+ const{o,cs,dom,pass,tripsOn}=c0;const land=parseD(st.land);const t=[];
+ const leave=addD(land,-1-(st.mode==='train'?(st.buf?2:1):0));
+ const home=addD(land,c0.nights+(st.mode==='train'?2:0));
+ t.push(['When you leave and return',`Leave Balod on ${fmt(leave)}${st.mode==='train'?` by train from Durg to ${GATE[o.g].name}`:' and fly from Raipur'}. You will be home about ${fmt(home)}.`]);
+ if(st.mode==='train')t.push(['Book trains on day one',`IRCTC opens bookings 60 days ahead, around ${fmt(addD(leave,-60))}. Durg trains fill fast in February. Keep Tatkal as a backup and book the gateway hotel with free cancellation.`]);
+ else t.push(['Train instead of flying?',`Taking the train from Durg to ${GATE[o.g].name} could save about ${inr(Math.max(0,(domestic(o,'fly').pp-(domestic(o,'train')?.pp||1e9))*st.pax))}, but you lose about 2 days. Compare both columns in step 1.`]);
+ t.push(['Visa timeline',`Give your documents to the agent by ${fmt(addD(land,-40))}. Japan accepts applications up to 3 months before travel, and processing takes about a week. The fee is ₹500 per person.`]);
+ if(pass)t.push(['Buy the Kansai-Hiroshima Pass',`Your Kansai train trips cost ${yen(c0.kansaiCovered)} per person as single tickets. The ¥17,000 five-day pass saves ${yen(pass.save)} each, and the total already uses it.`]);
+ const has=id=>cs.some(c=>c.id===id);
+ if((has('hakone')||st.trips.hakoneday)&&land<=new Date(2027,1,26))t.push(['Hakone Ropeway works',`The Togendai to Owakudani section is closed until 26 Feb 2027, with buses running instead. Owakudani is still reachable from the Sounzan side.`]);
+ if(tripsOn.some(x=>x[0].id==='nara'))t.push(['Nara at night',`If your Nara day falls between 1 and 14 March, stay for Omizutori: monks swing giant torches from Nigatsu-do hall at about 7 pm.`]);
+ if(cs.length>=4)t.push(['Send your big bags ahead',`You change hotels ${cs.length-1} times. Send suitcases ahead by takkyubin courier (about ¥2,500 per bag, next-day delivery) and travel with a small bag.`]);
+ t.push(['Weather & season',`Late Feb to early March is 2 to 12°C, with snow in Takayama and Shirakawa-go. Plum blossoms are out; cherry blossoms in Tokyo start in late March. Pack thermals, waterproof shoes and a warm coat.`]);
+ t.push(['Money','Use a zero-markup forex card (Niyo, Scapia) and carry about ¥30,000 in cash for temples and markets. 7-Eleven ATMs accept Indian cards. Shops charge full price and refund the 10% tax at the airport when you leave.']);
+ t.push(['Phone & trains','Buy an eSIM before you fly (about ¥2,500 for 20 GB). Add a Suica card to your phone for local trains, buses and convenience stores. Google Maps gives exact platforms and times.']);
+ t.push(['Vegetarian food','Indian restaurants are easy to find in Osaka, Kyoto and Tokyo. Elsewhere, try CoCo Ichibanya (vegetarian menu), convenience-store onigiri and the HappyCow app. Tell ryokans about vegetarian meals when you book. A useful phrase: “Niku to sakana nashi” (no meat or fish).']);
+ t.push(['Before you land','Fill in Visit Japan Web for a fast immigration and customs QR code. Japan uses 100 V Type A plugs, so bring an adapter. Large suitcases on the Tokaido Shinkansen need a seat with an oversized-luggage area, booked in advance.']);
+ t.push(['Etiquette','No tipping. Stay quiet on trains, stand on the left of escalators in Tokyo and the right in Osaka, and carry your rubbish home, because bins are rare.']);
+ return t;
+}
+function render(){
+ const c0=calc();
+ renderReach();renderCities(c0);drawRoute(c0);
+ const plan=buildPlan(c0);
+ $('plan').innerHTML=plan.map((x,i)=>`<li><div class="dt">Day ${i+1}<small>${fmt(x.d)}</small></div><div><span class="tg ${x.trip||x.tag==='Depart'?'r':''}">${esc(x.tag||'Explore')}</span><b>${esc(x.city)}</b><p>${x.txt.map(esc).join(' • ')||'Free time'}</p></div></li>`).join('');
+ const land=parseD(st.land);
+ $('dates').innerHTML=`<span>Land <b>${fmt(land)}</b></span><span><b>${c0.nights}</b> nights</span><span>Fly home <b>${fmt(addD(land,c0.nights))}</b></span>`;
+ $('tot').textContent=lakh(c0.total);$('mtot').textContent=lakh(c0.total);
+ $('pp').textContent=`${inr(c0.total/st.pax)} per person • ${st.pax} traveller${st.pax>1?'s':''} • ${c0.nights+1} days in Japan`;$('mpp').textContent=inr(c0.total/st.pax)+' pp';
+ const mx=Math.max(...c0.rows.map(r=>r[1]));
+ $('bars').innerHTML=c0.rows.map(r=>`<div class="bar"><span>${r[0]}</span><span class="tr"><i style="width:${mx?r[1]/mx*100:0}%"></i></span><span>${inr(r[1])}</span></div>`).join('');
+ const al=[];CITIES.forEach(c=>{const cap=capacity(c,c0.tripsOn);if(st.nights[c.id]&&cap.used>cap.avail)al.push(`${c.name}: the ticked sights need ${cap.used} h but you have about ${cap.avail} h. Add a night or untick some.`)});
+ TRIPS.forEach(t=>{if(st.trips[t.id]&&!baseOf(t))al.push(`${t.name} needs a night in ${Object.keys(t.bases).map(b=>byId(b).name).join(' or ')}.`)});
+ if(c0.pass)al.push('g:Kansai-Hiroshima Pass applied: saves '+yen(c0.pass.save)+' per person.');
+ $('alerts').innerHTML=al.map(a=>a.startsWith('g:')?`<div class="al g">${esc(a.slice(2))}</div>`:`<div class="al">${esc(a)}</div>`).join('');
+ $('tipList').innerHTML=tips(c0).map(([h,p])=>`<div class="tip"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+ ['tier','food','cls'].forEach(k=>$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===+st[k]))));
+ $('land').value=st.land;$('pax').value=st.pax;$('fx').value=st.fx;$('buf').checked=st.buf;
+ save();window._plan=[plan,c0];
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.n){const id=b.dataset.n;st.nights[id]=Math.max(0,Math.min(10,(st.nights[id]||0)+ +b.dataset.d));render();return}
+ if(b.dataset.stay){st.stay[b.dataset.stay]=b.dataset.t;render();return}
+ if(b.id==='refresh'){refresh();return}
+ if(b.dataset.o){st.intl=b.dataset.o;st.mode=b.dataset.m;render();return}
+ const seg=b.closest('.seg');if(seg&&b.dataset.v){st[seg.id]=+b.dataset.v;render();return}
+ if(b.id==='reset'){st=JSON.parse(JSON.stringify(DEF));render();return}
+ if(b.id==='copy'){const[plan,c0]=window._plan;const txt=['JAPAN TRIP PLAN',`${INTL.find(x=>x.id===st.intl).lbl} • ${c0.dom.label}`,...plan.map((x,i)=>`Day ${i+1} ${fmt(x.d)} • ${x.city}: ${x.txt.join(', ')}`),'','BUDGET',...c0.rows.map(r=>`${r[0]}: ${inr(r[1])}`),`TOTAL: ${inr(c0.total)} (${inr(c0.total/st.pax)} per person)`,'Estimates only, Dec 2026'].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>{$('copied').textContent='Copied'},()=>{$('copied').textContent='Copy was blocked by the browser'})}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.c){const a=st.picked[t.dataset.c]=st.picked[t.dataset.c]||[];const i=+t.dataset.i;if(t.checked){if(!a.includes(i))a.push(i);a.sort((x,y)=>x-y)}else a.splice(a.indexOf(i),1);render();return}
+ if(t.dataset.trip){st.trips[t.dataset.trip]=t.checked?1:0;if(t.checked&&!st.picked[t.dataset.trip])st.picked[t.dataset.trip]=[0];render();return}
+ if(t.dataset.fare){st.fares[t.dataset.fare]=+t.value||0;render();return}
+ if(t.dataset.gate){delete st.live.dom[t.dataset.gate];GATE[t.dataset.gate].fly=+t.value||0;st.gates=st.gates||{};st.gates[t.dataset.gate]=+t.value||0;render();return}
+ if(t.id==='land'&&t.value){st.land=t.value;render()}
+ if(t.id==='pax'){st.pax=+t.value;render()}
+ if(t.id==='fx'){st.fx=+t.value||0.6;render()}
+ if(t.id==='buf'){st.buf=t.checked;render()}
+});
+if(st.gates)Object.entries(st.gates).forEach(([k,v])=>{if(GATE[k])GATE[k].fly=v});
+async function refresh(){
+ const btn=$('refresh'),msg=$('liveMsg');btn.disabled=true;
+ let ok=false;try{const r=await fetch('api/status');ok=r.ok&&(await r.json()).live}catch(e){}
+ if(!ok){msg.textContent='Live prices only work on the hosted website (with its SerpApi key set). Showing estimates.';btn.disabled=false;return}
+ const c0=calc(),land=parseD(st.land),out=ymd(addD(land,-1)),back=ymd(addD(land,c0.nights));
+ const jobs=[];
+ INTL.forEach(o=>jobs.push(['api/flights?'+new URLSearchParams({from:o.g,to:o.arr,back_from:o.dep,back_to:o.g,out,back}),d=>{st.live.flights[o.id]=d;delete st.fares[o.id]}]));
+ Object.keys(GATE).forEach(k=>jobs.push(['api/flights?'+new URLSearchParams({from:'RPR',to:k,out,back}),d=>{st.live.dom[k]=d}]));
+ let off=0;c0.cs.forEach(c=>{const ci=ymd(addD(land,off)),co=ymd(addD(land,off+st.nights[c.id]));off+=st.nights[c.id];
+  jobs.push(['api/stays?'+new URLSearchParams({city:c.id,checkin:ci,checkout:co,adults:String(Math.min(st.pax,2)),type:'hotel'}),d=>{st.live.stays[c.id+':hotel']=d}]);
+  jobs.push(['api/stays?'+new URLSearchParams({city:c.id,checkin:ci,checkout:co,adults:String(st.pax),type:'rental'}),d=>{st.live.stays[c.id+':rental']=d}])});
+ let done=0,fail=0,i=0;
+ const worker=async()=>{while(i<jobs.length){const[u,apply]=jobs[i++];try{const r=await fetch(u);const d=await r.json();if(!r.ok||d.error)throw 0;apply(d);render()}catch(e){fail++}done++;msg.textContent=`Checking live prices… ${done} of ${jobs.length}`}};
+ await Promise.all([worker(),worker(),worker()]);
+ st.live.at=new Date().toISOString();render();
+ msg.textContent=`Live prices updated ${when(st.live.at)}: ${done-fail} of ${jobs.length} found${fail?`, ${fail} not available (estimates kept)`:''}. Flights are per person for your dates; stays are for the nights in each city.`;
+ btn.disabled=false;
+}
+if(st.live.at)$('liveMsg').textContent='Live prices last updated '+when(st.live.at)+'. Refresh to check again.';
+const ro=new ResizeObserver(()=>drawRoute(calc()));ro.observe($('route'));
+render();
+}
+</script>
+</body>
+</html>
